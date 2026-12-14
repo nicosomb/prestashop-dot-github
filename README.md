@@ -20,6 +20,12 @@ name: Publish release
 on:
   release:
     types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Tag of an existing release to publish on the Marketplace'
+        required: true
+        type: string
 
 jobs:
   publish:
@@ -28,6 +34,8 @@ jobs:
       contents: write
     secrets:
       MARKETPLACE_API_KEY: ${{ secrets.MARKETPLACE_API_KEY }}
+    with:
+      tag: ${{ inputs.tag }}
 ```
 
 And `.github/mktp-metadata.json`, with the module's Marketplace product:
@@ -45,10 +53,19 @@ And `.github/mktp-metadata.json`, with the module's Marketplace product:
 
 `id_product` is the module's id on the Marketplace (`https://api.addons.prestashop.com/v2/products/<module>`). `MARKETPLACE_API_KEY` is an organization secret: the repository must have access to it.
 
+### Publish a release that already exists
+
+Run the module's *Publish release* workflow by hand (Actions tab, or `gh workflow run publish-release.yml -R PrestaShop/<module> -f tag=v1.2.3`) to publish an existing release on the Marketplace, for example one released before the module used this workflow:
+
+- the tag must still match the module version and the release must not be a draft;
+- if the release already has `<module>-<tag>.zip` or `<module>.zip`, that zip is published as is; otherwise the module is built at the tag and the zip is attached to the release;
+- `mktp-metadata.json` and the workflow come from the branch the run starts on (the default branch unless another one is chosen), so the tag itself does not need them.
+
 ### Inputs
 
 | Input | Default | Use |
 | --- | --- | --- |
+| `tag` | | Tag of an existing release to publish, for a run started by hand |
 | `module_name` | repository name | Technical name of the module, when it differs from the repository name |
 | `metadata_path` | `.github/mktp-metadata.json` | Path of the Marketplace metadata file |
 | `makefile_rule` | | Makefile rule run before the clean-up |

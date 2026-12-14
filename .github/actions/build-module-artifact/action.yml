@@ -17,6 +17,11 @@ inputs:
     required: false
     default: ''
     type: string
+  ref:
+    description: 'Branch, tag or SHA to build (default: the ref that triggered the workflow)'
+    required: false
+    default: ''
+    type: string
 
 runs:
   using: composite
@@ -24,6 +29,8 @@ runs:
   steps:
     - name: Checkout
       uses: actions/checkout@v5
+      with:
+        ref: ${{ inputs.ref }}
     - name: Install composer dependencies
       shell: bash
       run: composer install --no-dev -o
