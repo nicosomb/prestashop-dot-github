@@ -61,6 +61,28 @@ Run the module's *Publish release* workflow by hand (Actions tab, or `gh workflo
 - if the release already has `<module>-<tag>.zip` or `<module>.zip`, that zip is published as is; otherwise the module is built at the tag and the zip is attached to the release;
 - `mktp-metadata.json` and the workflow come from the branch the run starts on (the default branch unless another one is chosen), so the tag itself does not need them.
 
+### A module with its own build
+
+When the module needs more than the `build-module-artifact` action (npm build, for example), build it in a job of the caller and pass the artifact name:
+
+```yaml
+jobs:
+  build:
+    uses: ./.github/workflows/build-release.yml
+  publish:
+    needs: build
+    uses: PrestaShop/.github/.github/workflows/publish-release.yml@master
+    permissions:
+      contents: write
+    secrets:
+      MARKETPLACE_API_KEY: ${{ secrets.MARKETPLACE_API_KEY }}
+    with:
+      tag: ${{ inputs.tag }}
+      artifact_name: ${{ github.event.repository.name }}
+```
+
+The version in the artifact must match the tag: a run started by hand builds the branch it starts on, so start it from the tag (`--ref v1.2.3`) when the release has no zip yet.
+
 ### Inputs
 
 | Input | Default | Use |
@@ -68,6 +90,7 @@ Run the module's *Publish release* workflow by hand (Actions tab, or `gh workflo
 | `tag` | | Tag of an existing release to publish, for a run started by hand |
 | `module_name` | repository name | Technical name of the module, when it differs from the repository name |
 | `metadata_path` | `.github/mktp-metadata.json` | Path of the Marketplace metadata file |
+| `artifact_name` | | Artifact built by a job of the caller (for a module with its own build), published instead of building the module here. It must hold the module files, at its root or in a folder named after the repository |
 | `makefile_rule` | | Makefile rule run before the clean-up |
 | `include_hidden_files` | `false` | Keep hidden files in the zip |
 | `autoindex_excluded_folders` | | Folders where no `index.php` is generated, separated by commas |
